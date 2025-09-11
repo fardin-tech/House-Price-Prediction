@@ -55,14 +55,6 @@ def make_pipeline() -> ColumnTransformer:
         logging.error("Error creating pipeline: %s", e)
         raise
 
-def save_data(df: pd.DataFrame, file_path: str):
-    try:
-        os.makedirs(os.path.dirname(file_path), exist_ok=True)
-        df.to_csv(file_path, index=False)
-        logging.info("Data saved successfully to %s", file_path)
-    except Exception as e:
-        logging.error("Error saving data to %s: %s", file_path, e)
-        raise
 def load_data(file_path: str) -> pd.DataFrame:
     """Load data from a CSV file."""
     try:

@@ -52,7 +52,7 @@ def main():
         X_train, y_train = train_data.drop(columns=['price']), train_data['price']
 
         clf=train_model(X_train, y_train)
-        save_model(clf, os.path.join('\models', 'model.pkl'))
+        save_model(clf, os.path.join('models', 'model.pkl'))
 
     except Exception as e:
         logging.error("Error in Model Building process: %s", e)
