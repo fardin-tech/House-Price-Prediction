@@ -1,3 +1,4 @@
+import joblib
 from src.logger import logging
 import os
 from sklearn.ensemble import RandomForestRegressor
@@ -25,7 +26,7 @@ def load_data(file_path: str) -> pd.DataFrame:
 
 def train_model(X_train: np.ndarray,y_train:np.ndarray) -> RandomForestRegressor:
     try:
-        preprocessor = create_pipeline()
+        preprocessor = joblib.load('models/preprocessor.pkl')
 
         logging.info("Starting model training...")
         clf = RandomForestRegressor(n_estimators=100, random_state=42)

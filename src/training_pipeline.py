@@ -1,7 +1,7 @@
 
 from copyreg import pickle
 import os
-from flask import logging
+from src.logger import logging
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
@@ -10,6 +10,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder, QuantileTransformer
 import yaml
+import joblib
 
 class IQRClipper(BaseEstimator, TransformerMixin):
     def __init__(self, factor=1.5):
@@ -41,19 +42,23 @@ class TopLocationsTransformer(BaseEstimator, TransformerMixin):
     def fit(self, X, y=None):
         if 'location' not in X.columns:
             raise ValueError("Input DataFrame must contain 'location' column.")
-        
-        # Store locations with counts >= min_count
-        location_counts = X['location'].value_counts()
-        self.top_locations_ = location_counts[location_counts >= self.min_count].index.tolist()
-        
+        counts = X['location'].value_counts()
+        self.top_locations_ = counts[counts >= self.min_count].index.tolist()
         return self
+
+    def transform(self, X):
+        X_copy = X.copy()
+        X_copy['location'] = X_copy['location'].apply(lambda x: x if x in self.top_locations_ else 'Other')
+        # Return as 2D array for scikit-learn
+        return X_copy[['location']].values
+
 
 def load_config(config_path='config/config.yaml'):
     with open(config_path, 'r') as f:
         config = yaml.safe_load(f)
     return config
 
-def make_pipeline(parms: dict):
+def make_pipeline() -> ColumnTransformer:
 
     try:
         # Numerical features
@@ -82,7 +87,7 @@ def make_pipeline(parms: dict):
             ],
             remainder='passthrough'  # Only explicitly transformed features are kept
         )
-        pickle.dump(preprocessor, open('.\models\preprocessor.pkl', 'wb'))
+        joblib.dump(preprocessor, 'models/preprocessor.pkl')
         logging.info("Pipeline created successfully.")
         return preprocessor
     except Exception as e:
@@ -97,3 +102,39 @@ def save_data(df: pd.DataFrame, file_path: str):
     except Exception as e:
         logging.error("Error saving data to %s: %s", file_path, e)
         raise
+def load_data(file_path: str) -> pd.DataFrame:
+    """Load data from a CSV file."""
+    try:
+        df = pd.read_csv(file_path)
+        logging.info("Data loaded successfully from %s", file_path)
+        return df
+    except FileNotFoundError as e:
+        logging.error("Data file not found: %s", e)
+        raise
+    except pd.errors.EmptyDataError as e:
+        logging.error("No data: %s", e)
+        raise
+    except pd.errors.ParserError as e:
+        logging.error("Error parsing data: %s", e)
+        raise
+    except Exception as e:
+        logging.error("Unexpected error loading data: %s", e)
+        raise
+def main():
+    try:
+        # parms = load_parms('params.yaml')
+        train_data = load_data('data/processed/train_final.csv')
+        test_data = load_data('data/processed/test_final.csv')
+
+        preprocessor = make_pipeline()
+        X_train = preprocessor.fit_transform(train_data)
+        X_test = preprocessor.transform(test_data)
+
+        logging.info("Train and Test data transformed successfully.")
+
+    except Exception as e:
+        logging.error("Error in traning pipline process: %s", e)
+        print(f'Error in traning pipline process: {e}')
+
+if __name__ == "__main__":
+    main()
