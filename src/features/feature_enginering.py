@@ -90,43 +90,6 @@ def apply_feature_engineering(train_data: pd.DataFrame, test_data: pd.DataFrame,
     except Exception as e:
         logging.error("Error during feature engineering: %s", e)
         raise
-
-def make_pipeline(parms: dict):
-
-    try:
-        # Numerical features
-        numeric_features = ['total_sqft','balcony', 'sqft_per_room','bath_per_room','total_components','area_type_num']
-
-        numeric_pipe = Pipeline([
-            ('clip', IQRClipper()),
-            ('transfomed', QuantileTransformer(output_distribution='normal')),
-            ('Scaling', StandardScaler())
-            ])
-
-        location_pipe = Pipeline([
-            ('top_loc', TopLocationsTransformer(min_count=5)),
-            ('onehot', OneHotEncoder(drop='first', handle_unknown='ignore', sparse_output=False))
-        ])
-
-        cat_pipe = Pipeline([
-            ('onehot', OneHotEncoder(handle_unknown='ignore', sparse_output=False))
-        ])
-
-        preprocessor = ColumnTransformer(
-            transformers=[
-                ('location', location_pipe, ['location']),
-                ('cat', cat_pipe, ['area_type','size_type']),
-                ('num', numeric_pipe, numeric_features),
-            ],
-            remainder='passthrough'  # Only explicitly transformed features are kept
-        )
-        pickle.dump(preprocessor, open('.\models\preprocessor.pkl', 'wb'))
-        logging.info("Pipeline created successfully.")
-        return preprocessor
-    except Exception as e:
-        logging.error("Error creating pipeline: %s", e)
-        raise
-
 def save_data(df: pd.DataFrame, file_path: str):
     try:
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
