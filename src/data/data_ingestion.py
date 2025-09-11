@@ -40,15 +40,15 @@ def load_data(data_url:str)->pd.DataFrame:
         logging.error(f"Unexpected error while loading the data: {e}")
         raise
 
-def preprocess_data(df:pd.DataFrame)->pd.DataFrame:
+def preprocess_data(df:pd.DataFrame,params:dict)->pd.DataFrame:
     """Preprocess the data,"""
     try:
         logging.info("pre-processing...")
         df.drop(columns=['society','availability'],inplace=True)
         df.drop_duplicates(inplace=True)
         df.dropna(inplace=True)
-        upper=df['price'].quantile(0.92)
-        lower=df['price'].quantile(0.01)
+        upper=df['price'].quantile(params['data_ingestion']['upper_limit'])
+        lower=df['price'].quantile(params['data_ingestion']['lower_limit'])
         df=df[(df['price']>lower)&(df['price']<upper)]
         df=df[~(df['total_sqft'].astype(str).str.contains('[a-zA-Z]'))]
 
@@ -78,9 +78,9 @@ def main():
         # test_size=parms['data_ingestion']['test_size']
         test_size=0.2
         df=load_data(data_url="https://raw.githubusercontent.com/fardin-tech/datasets/refs/heads/main/Bengaluru_House_Data.csv")
-
-        final_df=preprocess_data(df)
-        train_data,test_data=train_test_split(final_df,test_size=test_size,random_state=42)
+        params=load_parms('params.yaml')
+        final_df=preprocess_data(df,params)
+        train_data,test_data=train_test_split(final_df,test_size=params['data_ingestion']['test_size'],random_state=params['data_ingestion']['random_state'])
         save_data(train_data,test_data,data_path='./data')
     except Exception as e:
         logging.error("Failed to complete data ingestion process: %s", e)

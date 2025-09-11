@@ -1,0 +1,107 @@
+schema: '2.0'
+stages:
+  data_ingestion:
+    cmd: python src/data/data_ingestion.py
+    deps:
+    - path: src/data/data_ingestion.py
+      hash: md5
+      md5: 6bd2b2333848bd78b785e4d8f9e4ea61
+      size: 3480
+    params:
+      params.yaml:
+        data_ingestion.random_state: 42
+        data_ingestion.test_size: 0.2
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: 3ecc7d58c3f2a1a61e975bab70501fa2.dir
+      size: 636795
+      nfiles: 2
+  data_preprocessing:
+    cmd: python src/data/data_preprocessing.py
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 3ecc7d58c3f2a1a61e975bab70501fa2.dir
+      size: 636795
+      nfiles: 2
+    - path: src/data/data_preprocessing.py
+      hash: md5
+      md5: 558d407be992d703336cc34a760f480c
+      size: 1886
+    outs:
+    - path: data/interim
+      hash: md5
+      md5: b83ecea80db1a024e24320da769eee71.dir
+      size: 637458
+      nfiles: 2
+  feature_engineering:
+    cmd: python src/features/feature_enginering.py
+    deps:
+    - path: data/interim
+      hash: md5
+      md5: b83ecea80db1a024e24320da769eee71.dir
+      size: 637458
+      nfiles: 2
+    - path: src/features/feature_enginering.py
+      hash: md5
+      md5: fe0d7aa1de911a3cffdd6ed1ae901621
+      size: 5204
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: e65975b4cc81ae3fffe96e71771dbb32.dir
+      size: 896157
+      nfiles: 2
+  traning_pipeline:
+    cmd: python src/training_pipeline.py
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: e65975b4cc81ae3fffe96e71771dbb32.dir
+      size: 896157
+      nfiles: 2
+    - path: src/training_pipeline.py
+      hash: md5
+      md5: 72b41b76892ea3f43a1ec7821f25c113
+      size: 3419
+    params:
+      params.yaml:
+        traning_pipeline.min_count: 5
+  model_building:
+    cmd: python src/model/model_building.py
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: e65975b4cc81ae3fffe96e71771dbb32.dir
+      size: 896157
+      nfiles: 2
+    - path: src/model/model_building.py
+      hash: md5
+      md5: 39444eceaa2cbaedab6736b176a4fd7d
+      size: 2290
+    outs:
+    - path: models/model.pkl
+      hash: md5
+      md5: d4043eaf0bee89bd7db49667b0929f36
+      size: 6845569
+  model_evaluation:
+    cmd: python src/model/model_evaluation.py
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: e65975b4cc81ae3fffe96e71771dbb32.dir
+      size: 896157
+      nfiles: 2
+    - path: models/model.pkl
+      hash: md5
+      md5: d4043eaf0bee89bd7db49667b0929f36
+      size: 6845569
+    - path: models/preprocessor.pkl
+      hash: md5
+      md5: cd1aa7217520aab305e48beb7bbdf243
+      size: 1309
+    - path: src/model/model_evaluation.py
+      hash: md5
+      md5: 4d16de0224c8100d6087acb3f0993862
+      size: 5490

@@ -1,10 +1,7 @@
 
-from copyreg import pickle
-import os
 from src.logger import logging
 import numpy as np
 import pandas as pd
-from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.discriminant_analysis import StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
@@ -14,12 +11,24 @@ import yaml
 import joblib
 
 
-def load_config(config_path='config/config.yaml'):
-    with open(config_path, 'r') as f:
-        config = yaml.safe_load(f)
-    return config
+def load_parms(parms_path:str)->dict:
+    """"Load parameters from a YAML file."""
+    try:
+        with open(parms_path, 'r') as file:
+            parms = yaml.safe_load(file)
+        logging.info(f"Parameters loaded from {parms_path}")
+        return parms
+    except FileNotFoundError as e:
+        logging.error(f"File not found: {e}")
+        raise
+    except yaml.YAMLError as e:
+        logging.error(f"Error parsing YAML file: {e}")
+        raise
+    except Exception as e:
+        logging.error(f"Unexpected error: {e}")
+        raise
 
-def make_pipeline() -> ColumnTransformer:
+def make_pipeline(params:dict) -> ColumnTransformer:
 
     try:
         # Numerical features
@@ -32,7 +41,7 @@ def make_pipeline() -> ColumnTransformer:
             ])
 
         location_pipe = Pipeline([
-            ('top_loc', TopLocationsTransformer(min_count=5)),
+            ('top_loc', TopLocationsTransformer(min_count=params['traning_pipeline']['min_count'])),
             ('onehot', OneHotEncoder(drop='first', handle_unknown='ignore', sparse_output=False))
         ])
 
@@ -75,11 +84,8 @@ def load_data(file_path: str) -> pd.DataFrame:
         raise
 def main():
     try:
-        # parms = load_parms('params.yaml')
-        train_data = load_data('data/processed/train_final.csv')
-        test_data = load_data('data/processed/test_final.csv')
-
-        preprocessor = make_pipeline()
+        params = load_parms(parms_path='params.yaml')
+        preprocessor = make_pipeline(params)
 
         logging.info("Train and Test data transformed successfully.")
 

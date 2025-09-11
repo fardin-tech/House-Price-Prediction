@@ -45,13 +45,6 @@ def load_data(file_path: str) -> pd.DataFrame:
     except Exception as e:
         logging.error("Unexpected error loading data: %s", e)
         raise
-    def transform(self, X):
-        if 'location' not in X.columns:
-            raise ValueError("Input DataFrame must contain 'location' column.")
-        
-        X = X.copy()
-        X['location'] = X['location'].apply(lambda x: x if x in self.top_locations_ else 'Other')
-        return X
 def apply_feature_engineering(train_data: pd.DataFrame, test_data: pd.DataFrame, count_location: int) -> pd.DataFrame:
     """Apply feature engineering to the DataFrame."""
     try:

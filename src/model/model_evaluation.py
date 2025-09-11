@@ -6,6 +6,7 @@ import joblib
 import os
 import mlflow
 import mlflow.sklearn
+from mlflow.models.signature import infer_signature
 import dagshub
 import os
 from src.logger import logging
@@ -62,7 +63,7 @@ def evaluate_model(clf,y_true: np.ndarray, y_pred: np.ndarray) -> dict:
     """Evaluate the model using MAE, RMSE, and R² metrics."""
     try:
         mae = mean_absolute_error(y_true, y_pred)
-        rmse = np.sqrt(mean_squared_error(y_true, y_pred))
+        rmse = root_mean_squared_error(y_true, y_pred)
         r2 = r2_score(y_true, y_pred)
         mse = mean_squared_error(y_true, y_pred)
         
@@ -109,9 +110,9 @@ def main():
             test_data = load_data('data/processed/test_final.csv')
             model = load_model('models/model.pkl')
             X_test, y_test = test_data.drop(columns=['price']), test_data['price']
-            
             preprocessor = joblib.load('models/preprocessor.pkl')
             X_test_transformed = preprocessor.transform(X_test)
+            signature = infer_signature(X_test_transformed, model.predict(X_test_transformed))
             y_pred = model.predict(X_test_transformed)
             metrics = evaluate_model(model, y_test, y_pred)
             save_metrics(metrics, 'models\metrics.json')
@@ -123,11 +124,11 @@ def main():
                 parms=model.get_params()
                 for parm_name, param_value in parms.items():
                     mlflow.log_param(parm_name, param_value)
-            save_model_info(mlflow.active_run().info.run_id,'models/model.pkl','reports/experiments/experiment_info.json')
+            save_model_info(mlflow.active_run().info.run_id,'models/model.pkl','reports/experiment_info.json')
 
             mlflow.log_params(model.get_params())
             mlflow.log_metrics(metrics)
-            mlflow.log_artifact("models/model.pkl")
+            mlflow.sklearn.log_model(model, "model",signature=signature)
             logging.info("Model and metrics logged to MLflow successfully.")
         except Exception as e:
             logging.error("Failed to complete the model evaluation process: %s", e)

@@ -1,0 +1,17 @@
+data_ingestion:
+  test_size: 0.2
+  random_state: 42
+  upper_limit: 0.92
+  lower_limit: 0.01
+
+traning_pipeline:
+  min_count: 5
+
+model_building:
+  model_type: "RandomForest"
+  hyperparameters:
+    n_estimators: 100
+    max_depth: 10
+    random_state: 42
+
+  
