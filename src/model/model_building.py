@@ -31,6 +31,7 @@ def train_model(X_train: np.ndarray,y_train:np.ndarray) -> RandomForestRegressor
         logging.info("Starting model training...")
         clf = RandomForestRegressor(n_estimators=10, random_state=42)
         X_train_transformed = preprocessor.fit_transform(X_train)
+        joblib.dump(preprocessor, 'models/preprocessor.pkl')
         clf.fit(X_train_transformed, y_train)
         logging.info("Model training completed.")
         return clf
