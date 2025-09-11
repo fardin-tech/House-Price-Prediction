@@ -9,48 +9,9 @@ from sklearn.discriminant_analysis import StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder, QuantileTransformer
+from src.features.custom_transformers import IQRClipper, TopLocationsTransformer
 import yaml
 import joblib
-
-class IQRClipper(BaseEstimator, TransformerMixin):
-    def __init__(self, factor=1.5):
-        self.factor = factor
-    
-    def fit(self, X, y=None):
-        X = np.array(X).astype(float)
-        if X.ndim == 1:  # Make sure it's 2D
-            X = X.reshape(-1, 1)
-
-        Q1 = np.percentile(X, 25, axis=0)
-        Q3 = np.percentile(X, 75, axis=0)
-        self.lower_ = Q1 - self.factor * (Q3 - Q1)
-        self.upper_ = Q3 + self.factor * (Q3 - Q1)
-        return self
-
-    def transform(self, X):
-        X = np.array(X).astype(float)
-        if X.ndim == 1:
-            X = X.reshape(-1, 1)
-
-        clipped = np.clip(X, self.lower_, self.upper_)
-        return clipped
-class TopLocationsTransformer(BaseEstimator, TransformerMixin):
-    def __init__(self, min_count=100):
-        self.min_count = min_count
-        self.top_locations_ = None
-
-    def fit(self, X, y=None):
-        if 'location' not in X.columns:
-            raise ValueError("Input DataFrame must contain 'location' column.")
-        counts = X['location'].value_counts()
-        self.top_locations_ = counts[counts >= self.min_count].index.tolist()
-        return self
-
-    def transform(self, X):
-        X_copy = X.copy()
-        X_copy['location'] = X_copy['location'].apply(lambda x: x if x in self.top_locations_ else 'Other')
-        # Return as 2D array for scikit-learn
-        return X_copy[['location']].values
 
 
 def load_config(config_path='config/config.yaml'):
@@ -127,8 +88,6 @@ def main():
         test_data = load_data('data/processed/test_final.csv')
 
         preprocessor = make_pipeline()
-        X_train = preprocessor.fit_transform(train_data)
-        X_test = preprocessor.transform(test_data)
 
         logging.info("Train and Test data transformed successfully.")
 

@@ -29,9 +29,10 @@ def train_model(X_train: np.ndarray,y_train:np.ndarray) -> RandomForestRegressor
         preprocessor = joblib.load('models/preprocessor.pkl')
 
         logging.info("Starting model training...")
-        clf = RandomForestRegressor(n_estimators=100, random_state=42)
+        clf = RandomForestRegressor(n_estimators=10, random_state=42)
         X_train_transformed = preprocessor.fit_transform(X_train)
         clf.fit(X_train_transformed, y_train)
+        logging.info("Model training completed.")
         return clf
     except Exception as e:
         logging.error("Error during model training: %s", e)
@@ -39,8 +40,7 @@ def train_model(X_train: np.ndarray,y_train:np.ndarray) -> RandomForestRegressor
 def save_model(model, model_path: str):
     try:
         os.makedirs(os.path.dirname(model_path), exist_ok=True)
-        with open(model_path, 'wb') as f:
-            pickle.dump(model, f)
+        joblib.dump(model, model_path)
         logging.info("Model saved successfully to %s", model_path)
     except Exception as e:
         logging.error("Error saving model to %s: %s", model_path, e)
@@ -48,13 +48,15 @@ def save_model(model, model_path: str):
 def main():
     try:
         # parms = load_parms('params.yaml')
-        train_data = load_data('data/processed/train_processed.csv')
-        test_data = load_data('data/processed/test_processed.csv')
+        train_data = load_data('data/processed/train_final.csv')
         X_train, y_train = train_data.drop(columns=['price']), train_data['price']
 
         clf=train_model(X_train, y_train)
-        save_model(clf, os.path.join('.\models', 'model.pkl'))
+        save_model(clf, os.path.join('\models', 'model.pkl'))
 
     except Exception as e:
-        logging.error("Error in feature engineering process: %s", e)
-        print(f'Error in feature engineering process: {e}')
+        logging.error("Error in Model Building process: %s", e)
+        print(f'Error in Model Building process: {e}')
+
+if __name__ == "__main__":
+    main()
